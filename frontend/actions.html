@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CustomerIQ — RM Actions &amp; ROI Simulator</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/vendor/chart.umd.min.js"></script></head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-box">
+          <div class="brand-mark">IQ</div>
+          <div>
+            <div class="brand-title">CustomerIQ</div>
+            <div class="brand-sub">Retail &amp; Wealth Banking</div>
+          </div>
+        </div>
+
+        <div class="nav-section-label">Workspaces</div>
+        <nav class="nav-menu">
+          <a href="/" class="nav-item">Executive Overview</a>
+          <a href="/analyst.html" class="nav-item">Risk &amp; Model Analyst</a>
+          <a href="/actions.html" class="nav-item active">RM Actions &amp; ROI</a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>Offline-Safe Engine</strong>
+        XGBoost · SHAP · Calibrated CLV
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>RM Action Queue &amp; ROI Simulator</h1>
+          <p>Prioritised outreach queue, Next-Best-Action offers &amp; retention economics</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="healthPill">
+            <span class="status-dot"></span> Connecting…
+          </span>
+          <a href="/docs" target="_blank" class="ghost-link">API Docs</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="errorBanner" class="error-banner"></div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Retention &amp; Cross-Sell ROI Simulator</div>
+              <div class="card-subtitle">Model projected campaign economics before RM allocation</div>
+            </div>
+          </div>
+
+          <form id="roiForm">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="simRiskBand">Target Risk Band</label>
+                <select id="simRiskBand">
+                  <option value="High" selected>High Risk</option>
+                  <option value="Medium">Medium Risk</option>
+                  <option value="Low">Low Risk</option>
+                  <option value="All">All Bands</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="simValueTier">Target Value Tier</label>
+                <select id="simValueTier">
+                  <option value="All" selected>All Tiers</option>
+                  <option value="Platinum">Platinum</option>
+                  <option value="Gold">Gold</option>
+                  <option value="Silver">Silver</option>
+                  <option value="Bronze">Bronze</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="simTopN">Top N Accounts</label>
+                <input type="number" id="simTopN" value="100" min="1" max="1500" />
+              </div>
+              <div class="form-field">
+                <label for="simLift">Assumed Retention Lift (%)</label>
+                <input type="number" id="simLift" value="15" min="0" max="100" step="1" />
+              </div>
+              <div class="form-field">
+                <label for="simCost">Cost / Account ($)</label>
+                <input type="number" id="simCost" value="25" min="0" step="5" />
+              </div>
+              <div class="form-field" style="display:flex; align-items:flex-end;">
+                <button type="submit" class="btn" style="width:100%;">Simulate ROI</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="kpi-grid" style="margin-bottom:1rem;">
+            <div class="kpi-card accent-danger">
+              <div class="kpi-label">Targeted VaR</div>
+              <div class="kpi-value" id="roiVar">—</div>
+              <div class="kpi-sub" id="roiCount">0 accounts targeted</div>
+            </div>
+            <div class="kpi-card accent-primary">
+              <div class="kpi-label">Retained Value</div>
+              <div class="kpi-value" id="roiRetained">—</div>
+              <div class="kpi-sub">Protected annual CLV</div>
+            </div>
+            <div class="kpi-card accent-warning">
+              <div class="kpi-label">Cross-Sell Upside</div>
+              <div class="kpi-value" id="roiCrossSell">—</div>
+              <div class="kpi-sub">Expected NBA conversion</div>
+            </div>
+            <div class="kpi-card accent-success">
+              <div class="kpi-label">Net Impact</div>
+              <div class="kpi-value" id="roiNet">—</div>
+              <div class="kpi-sub" id="roiMultiple">ROI Multiple: —</div>
+            </div>
+          </div>
+
+          <div class="chart-wrap" style="height:210px;">
+            <canvas id="roiChart"></canvas>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Prioritised RM Action List</div>
+              <div class="card-subtitle" id="nbaSummary">Ranked by Value-at-Risk + NBA Expected Value</div>
+            </div>
+            <button id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+          </div>
+
+          <div class="toolbar">
+            <select id="nbaRiskFilter">
+              <option value="All">All Risk Bands</option>
+              <option value="High">High Risk</option>
+              <option value="Medium">Medium Risk</option>
+              <option value="Low">Low Risk</option>
+            </select>
+            <select id="nbaTierFilter">
+              <option value="All">All Value Tiers</option>
+              <option value="Platinum">Platinum</option>
+              <option value="Gold">Gold</option>
+              <option value="Silver">Silver</option>
+              <option value="Bronze">Bronze</option>
+            </select>
+            <select id="nbaProductFilter">
+              <option value="All">All NBA Products</option>
+              <option value="Savings Vault">Savings Vault</option>
+              <option value="Credit Card Plus">Credit Card Plus</option>
+              <option value="Wealth Advisory">Wealth Advisory</option>
+              <option value="Personal Loan">Personal Loan</option>
+              <option value="Fee Waiver">Fee Waiver</option>
+            </select>
+            <select id="nbaTopN">
+              <option value="25">Top 25</option>
+              <option value="50" selected>Top 50</option>
+              <option value="100">Top 100</option>
+              <option value="250">Top 250</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Customer</th>
+                  <th>Risk</th>
+                  <th class="num">Churn %</th>
+                  <th>Tier</th>
+                  <th class="num">VaR</th>
+                  <th>Recommended Action</th>
+                  <th class="num">Propensity</th>
+                  <th class="num">NBA Value</th>
+                  <th class="num">Priority</th>
+                </tr>
+              </thead>
+              <tbody id="nbaTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/actions.js"></script>
+</body>
+</html>

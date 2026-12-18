@@ -1,2 +1,107 @@
 # CustomerIQ
-CustomerIQ goes beyond a risk score. Using Explainable AI (SHAP), it highlights why customer behaviour has changed. Predictive modelling will use XGBoost, evaluated through appropriate validation metrics. An optional, guardrailed LLM Copilot can translate insights into plain-English recommendations.
+
+CustomerIQ is a single-machine, offline-safe customer retention and revenue intelligence platform built with **FastAPI**, **XGBoost**, **SHAP**, and a modern banking dashboard in **plain HTML/CSS/JavaScript**.
+
+It goes beyond a raw churn probability by combining:
+- **Explainable Churn Risk (XGBoost + Calibrated Probabilities + SHAP):** Out-of-time trained churn risk scoring with per-customer top risk drivers.
+- **CLV Proxy & Value Tiers:** Annualized value scoring segmented into `Platinum`, `Gold`, `Silver`, and `Bronze` tiers with **Value-at-Risk (VaR)** prioritization.
+- **Next-Best-Action (NBA) Engine:** Per-product propensity models (`LogisticRegression` pipelines) ranking the highest-expected-value cross-sell or retention action per account.
+- **Guardrailed Insight Copilot:** Deterministic, template-driven business insights grounded directly in portfolio metrics (no external LLM API key required).
+- **Campaign ROI Simulator:** Interactive simulation of targeted retention lift, cross-sell upside, outreach cost, and net ROI multiple.
+
+---
+
+## Project Structure
+
+```text
+CustomerIQ/
+├── app/
+│   ├── main.py                # FastAPI entrypoint, startup artifact loader, static mount
+│   ├── config.py              # Paths, column mappings, risk/value constants, product catalog
+│   ├── api/                   # REST endpoints (customers, churn, value, nba, insights, roi)
+│   ├── core/                  # Startup model & Parquet data loaders
+│   ├── schemas/               # Pydantic request/response schemas
+│   └── services/              # Business logic & aggregations
+├── frontend/
+│   ├── index.html             # Executive Portfolio Overview
+│   ├── analyst.html           # Risk & Model Analyst (metrics, calibration, SHAP drill-down)
+│   ├── actions.html           # RM Action Queue, CSV export & ROI Simulator
+│   ├── css/                   # Design tokens & banking dashboard styles
+│   └── js/                    # API fetch wrappers & page controllers
+├── ml/
+│   ├── generate_data.py       # Synthetic banking transaction generator
+│   ├── build_features.py      # RFM, behavioral trend & product-holding feature pipeline
+│   ├── train_churn.py         # Time-based split, calibrated XGBoost & SHAP TreeExplainer
+│   ├── train_value.py         # Annualized CLV proxy & quantile tier thresholds
+│   ├── train_nba.py           # Per-product propensity pipelines & catalog
+│   └── evaluate.py            # Out-of-time metrics & precomputed customer_scores.parquet
+├── data/
+│   ├── raw/                   # Raw transactions CSV
+│   ├── processed/             # customer_features.parquet, customer_scores.parquet, model_metrics.json
+│   └── models/                # Trained .joblib models & tier/NBA JSON metadata
+└── requirements.txt
+```
+
+---
+
+## Setup & Run Instructions
+
+### 1. Create Virtual Environment & Install Dependencies
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**macOS / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Run the Offline ML Pipeline
+
+Run once from the project root before starting the server:
+
+```powershell
+python -m ml.generate_data
+python -m ml.build_features
+python -m ml.train_churn
+python -m ml.train_value
+python -m ml.train_nba
+python -m ml.evaluate
+```
+
+> **Note:** To use your own transaction dataset instead of synthetic data, place your CSV at `data/raw/transactions.csv` and update `COLUMNS` in `app/config.py`.
+
+### 3. Start the Web Application
+
+```powershell
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Open in your browser:
+- **Executive Overview:** `http://localhost:8000/`
+- **Risk & Model Analyst:** `http://localhost:8000/analyst.html`
+- **RM Actions & ROI Simulator:** `http://localhost:8000/actions.html`
+- **Swagger / OpenAPI Docs:** `http://localhost:8000/docs`
+- **Health Check:** `http://localhost:8000/api/health`
+
+---
+
+## Key API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Startup status, customer count, and out-of-time ROC-AUC |
+| `GET` | `/api/customers` | Paginated, filterable customer list (`risk_band`, `value_tier`, `search`, `sort_by`) |
+| `GET` | `/api/customers/{id}` | Customer drill-down with SHAP reasons, behavioral features & NBA |
+| `GET` | `/api/churn/summary` | Aggregate churn stats, Value-at-Risk breakdown & model validation metrics |
+| `GET` | `/api/churn/scores` | Top-K highest churn risk accounts |
+| `GET` | `/api/value/segments` | Portfolio CLV & risk distribution across value tiers |
+| `GET` | `/api/nba/recommendations` | Prioritized Next-Best-Action outreach queue |
+| `GET` | `/api/insights` | Guardrailed portfolio insights from `insight_service.py` |
+| `POST` | `/api/roi/simulate` | Campaign ROI simulation for a selected cohort |

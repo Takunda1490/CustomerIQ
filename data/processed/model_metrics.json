@@ -1,0 +1,173 @@
+{
+  "roc_auc": 0.9582,
+  "pr_auc": 0.9055,
+  "brier_score": 0.0746,
+  "precision_at_k": {
+    "top_5_pct": 0.9867,
+    "top_10_pct": 0.9667,
+    "top_20_pct": 0.9267
+  },
+  "calibration_curve": [
+    {
+      "mean_predicted": 0.0176,
+      "fraction_positive": 0.0053
+    },
+    {
+      "mean_predicted": 0.0276,
+      "fraction_positive": 0.0
+    },
+    {
+      "mean_predicted": 0.0391,
+      "fraction_positive": 0.0053
+    },
+    {
+      "mean_predicted": 0.0601,
+      "fraction_positive": 0.0374
+    },
+    {
+      "mean_predicted": 0.1395,
+      "fraction_positive": 0.0909
+    },
+    {
+      "mean_predicted": 0.4311,
+      "fraction_positive": 0.4468
+    },
+    {
+      "mean_predicted": 0.7189,
+      "fraction_positive": 0.754
+    },
+    {
+      "mean_predicted": 0.8825,
+      "fraction_positive": 0.9628
+    }
+  ],
+  "global_feature_importance": [
+    {
+      "feature": "recency_days",
+      "mean_abs_shap": 1.2158
+    },
+    {
+      "feature": "support_tickets",
+      "mean_abs_shap": 0.869
+    },
+    {
+      "feature": "spend_90d",
+      "mean_abs_shap": 0.5475
+    },
+    {
+      "feature": "tenure_months",
+      "mean_abs_shap": 0.4592
+    },
+    {
+      "feature": "txn_count_total",
+      "mean_abs_shap": 0.3933
+    },
+    {
+      "feature": "spend_ratio_90d",
+      "mean_abs_shap": 0.2168
+    },
+    {
+      "feature": "avg_amount",
+      "mean_abs_shap": 0.1585
+    },
+    {
+      "feature": "total_spend",
+      "mean_abs_shap": 0.15
+    },
+    {
+      "feature": "txn_count_90d",
+      "mean_abs_shap": 0.1498
+    },
+    {
+      "feature": "digital_share",
+      "mean_abs_shap": 0.1489
+    },
+    {
+      "feature": "spend_std",
+      "mean_abs_shap": 0.1195
+    },
+    {
+      "feature": "freq_ratio_90d",
+      "mean_abs_shap": 0.1148
+    },
+    {
+      "feature": "product_count",
+      "mean_abs_shap": 0.1112
+    },
+    {
+      "feature": "txn_count_30d",
+      "mean_abs_shap": 0.1021
+    },
+    {
+      "feature": "spend_prev_90d",
+      "mean_abs_shap": 0.0923
+    },
+    {
+      "feature": "active_months",
+      "mean_abs_shap": 0.0877
+    },
+    {
+      "feature": "max_amount",
+      "mean_abs_shap": 0.073
+    },
+    {
+      "feature": "txn_count_prev_90d",
+      "mean_abs_shap": 0.0468
+    }
+  ],
+  "split_info": {
+    "proxy_label": "No transactions in 90-day post-cutoff window",
+    "train_cutoff": "2026-06-04",
+    "test_cutoff": "2026-09-02",
+    "train_churn_rate": 0.2247,
+    "test_churn_rate": 0.288,
+    "test_samples": 1500
+  },
+  "nba_catalog": {
+    "Savings Vault": {
+      "slug": "savings_vault",
+      "flag_col": "has_savings_vault",
+      "action_label": "Offer High-Yield Savings Vault",
+      "expected_annual_value": 450.0,
+      "model_file": "nba_savings_vault.joblib",
+      "adoption_rate": 0.4567,
+      "cv_auc": 0.6888
+    },
+    "Credit Card Plus": {
+      "slug": "credit_card_plus",
+      "flag_col": "has_credit_card_plus",
+      "action_label": "Pitch Cashback Credit Card Plus",
+      "expected_annual_value": 620.0,
+      "model_file": "nba_credit_card_plus.joblib",
+      "adoption_rate": 0.4507,
+      "cv_auc": 0.6749
+    },
+    "Wealth Advisory": {
+      "slug": "wealth_advisory",
+      "flag_col": "has_wealth_advisory",
+      "action_label": "Schedule Wealth Advisory Review",
+      "expected_annual_value": 1400.0,
+      "model_file": "nba_wealth_advisory.joblib",
+      "adoption_rate": 0.2213,
+      "cv_auc": 0.7578
+    },
+    "Personal Loan": {
+      "slug": "personal_loan",
+      "flag_col": "has_personal_loan",
+      "action_label": "Pre-approve Low-Rate Personal Loan",
+      "expected_annual_value": 850.0,
+      "model_file": "nba_personal_loan.joblib",
+      "adoption_rate": 0.2127,
+      "cv_auc": 0.5468
+    },
+    "Fee Waiver": {
+      "slug": "fee_waiver",
+      "flag_col": "has_fee_waiver",
+      "action_label": "Apply 6-Month Loyalty Fee Waiver",
+      "expected_annual_value": 300.0,
+      "model_file": "nba_fee_waiver.joblib",
+      "adoption_rate": 0.192,
+      "cv_auc": 0.5964
+    }
+  }
+}

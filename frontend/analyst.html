@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CustomerIQ — Risk &amp; Model Analyst</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/vendor/chart.umd.min.js"></script></head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-box">
+          <div class="brand-mark">IQ</div>
+          <div>
+            <div class="brand-title">CustomerIQ</div>
+            <div class="brand-sub">Retail &amp; Wealth Banking</div>
+          </div>
+        </div>
+
+        <div class="nav-section-label">Workspaces</div>
+        <nav class="nav-menu">
+          <a href="/" class="nav-item">Executive Overview</a>
+          <a href="/analyst.html" class="nav-item active">Risk &amp; Model Analyst</a>
+          <a href="/actions.html" class="nav-item">RM Actions &amp; ROI</a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>Offline-Safe Engine</strong>
+        XGBoost · SHAP · Calibrated CLV
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>Risk &amp; Model Analyst</h1>
+          <p>Out-of-time model validation, global SHAP drivers &amp; account drill-down</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="healthPill">
+            <span class="status-dot"></span> Connecting…
+          </span>
+          <a href="/docs" target="_blank" class="ghost-link">API Docs</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="errorBanner" class="error-banner"></div>
+
+        <section class="kpi-grid">
+          <div class="kpi-card accent-primary">
+            <div class="kpi-label">Out-of-Time ROC-AUC</div>
+            <div class="kpi-value" id="kpiRocAuc">—</div>
+            <div class="kpi-sub" id="kpiSplitDates">Temporal holdout validation</div>
+          </div>
+
+          <div class="kpi-card accent-success">
+            <div class="kpi-label">PR-AUC</div>
+            <div class="kpi-value" id="kpiPrAuc">—</div>
+            <div class="kpi-sub" id="kpiTestChurnRate">Test churn rate: —</div>
+          </div>
+
+          <div class="kpi-card accent-warning">
+            <div class="kpi-label">Brier Score</div>
+            <div class="kpi-value" id="kpiBrier">—</div>
+            <div class="kpi-sub">Lower is better calibrated</div>
+          </div>
+
+          <div class="kpi-card accent-danger">
+            <div class="kpi-label">Precision @ Top 10%</div>
+            <div class="kpi-value" id="kpiP10">—</div>
+            <div class="kpi-sub" id="kpiProxyLabel">Proxy label check</div>
+          </div>
+        </section>
+
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Global Feature Importance (Mean |SHAP|)</div>
+                <div class="card-subtitle">Top 10 behavioral predictors on out-of-time test set</div>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="shapGlobalChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Probability Calibration Curve</div>
+                <div class="card-subtitle">Predicted churn probability vs. observed default/inactivity rate</div>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="calibrationChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid-sidebar-split">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Customer Risk Explorer</div>
+                <div class="card-subtitle">Click any row to inspect SHAP reasons &amp; behavioral metrics</div>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <input type="text" id="searchInput" placeholder="Search ID (e.g. CUST_0042)…" />
+              <select id="riskFilter">
+                <option value="All">All Risk Bands</option>
+                <option value="High">High Risk</option>
+                <option value="Medium">Medium Risk</option>
+                <option value="Low">Low Risk</option>
+              </select>
+              <select id="tierFilter">
+                <option value="All">All Value Tiers</option>
+                <option value="Platinum">Platinum</option>
+                <option value="Gold">Gold</option>
+                <option value="Silver">Silver</option>
+                <option value="Bronze">Bronze</option>
+              </select>
+              <select id="sortSelect">
+                <option value="value_at_risk">Sort: Value-at-Risk</option>
+                <option value="churn_probability">Sort: Churn Prob</option>
+                <option value="value_score">Sort: CLV Score</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Risk</th>
+                    <th class="num">Churn %</th>
+                    <th>Tier</th>
+                    <th class="num">VaR</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination">
+              <span id="paginationInfo">Page 1</span>
+              <div style="display:flex; gap:0.5rem;">
+                <button class="btn btn-secondary" id="prevPageBtn">Prev</button>
+                <button class="btn btn-secondary" id="nextPageBtn">Next</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="drilldownCard">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="detailTitle">Account Drill-Down</div>
+                <div class="card-subtitle" id="detailSubtitle">Select a customer from the table</div>
+              </div>
+              <div id="detailBadges" style="display:flex; gap:0.4rem;"></div>
+            </div>
+
+            <div class="metric-kv-grid" id="detailSummaryGrid">
+              <div class="metric-kv"><span>Churn Probability</span><strong id="dChurnProb">—</strong></div>
+              <div class="metric-kv"><span>Value-at-Risk</span><strong id="dVar">—</strong></div>
+              <div class="metric-kv"><span>Annualized CLV</span><strong id="dClv">—</strong></div>
+              <div class="metric-kv"><span>Next-Best-Action</span><strong id="dNba">—</strong></div>
+            </div>
+
+            <div style="margin-top:1rem;">
+              <div class="card-title" style="font-size:0.86rem; margin-bottom:0.5rem;">
+                Top SHAP Risk Drivers (Red = Increases Risk, Green = Decreases Risk)
+              </div>
+              <div class="chart-wrap" style="height:200px;">
+                <canvas id="customerShapChart"></canvas>
+              </div>
+            </div>
+
+            <div style="margin-top:1rem;">
+              <div class="card-title" style="font-size:0.86rem; margin-bottom:0.25rem;">
+                Key Behavioral Signals
+              </div>
+              <div class="metric-kv-grid" id="detailFeaturesGrid"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/analyst.js"></script>
+</body>
+</html>

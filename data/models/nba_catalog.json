@@ -1,0 +1,47 @@
+{
+  "Savings Vault": {
+    "slug": "savings_vault",
+    "flag_col": "has_savings_vault",
+    "action_label": "Offer High-Yield Savings Vault",
+    "expected_annual_value": 450.0,
+    "model_file": "nba_savings_vault.joblib",
+    "adoption_rate": 0.4567,
+    "cv_auc": 0.6888
+  },
+  "Credit Card Plus": {
+    "slug": "credit_card_plus",
+    "flag_col": "has_credit_card_plus",
+    "action_label": "Pitch Cashback Credit Card Plus",
+    "expected_annual_value": 620.0,
+    "model_file": "nba_credit_card_plus.joblib",
+    "adoption_rate": 0.4507,
+    "cv_auc": 0.6749
+  },
+  "Wealth Advisory": {
+    "slug": "wealth_advisory",
+    "flag_col": "has_wealth_advisory",
+    "action_label": "Schedule Wealth Advisory Review",
+    "expected_annual_value": 1400.0,
+    "model_file": "nba_wealth_advisory.joblib",
+    "adoption_rate": 0.2213,
+    "cv_auc": 0.7578
+  },
+  "Personal Loan": {
+    "slug": "personal_loan",
+    "flag_col": "has_personal_loan",
+    "action_label": "Pre-approve Low-Rate Personal Loan",
+    "expected_annual_value": 850.0,
+    "model_file": "nba_personal_loan.joblib",
+    "adoption_rate": 0.2127,
+    "cv_auc": 0.5468
+  },
+  "Fee Waiver": {
+    "slug": "fee_waiver",
+    "flag_col": "has_fee_waiver",
+    "action_label": "Apply 6-Month Loyalty Fee Waiver",
+    "expected_annual_value": 300.0,
+    "model_file": "nba_fee_waiver.joblib",
+    "adoption_rate": 0.192,
+    "cv_auc": 0.5964
+  }
+}

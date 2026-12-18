@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CustomerIQ — Executive Overview</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/vendor/chart.umd.min.js"></script></head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-box">
+          <div class="brand-mark">IQ</div>
+          <div>
+            <div class="brand-title">CustomerIQ</div>
+            <div class="brand-sub">Retail &amp; Wealth Banking</div>
+          </div>
+        </div>
+
+        <div class="nav-section-label">Workspaces</div>
+        <nav class="nav-menu">
+          <a href="/" class="nav-item active">Executive Overview</a>
+          <a href="/analyst.html" class="nav-item">Risk &amp; Model Analyst</a>
+          <a href="/actions.html" class="nav-item">RM Actions &amp; ROI</a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>Offline-Safe Engine</strong>
+        XGBoost · SHAP · Calibrated CLV
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>Executive Portfolio Overview</h1>
+          <p>Portfolio churn exposure, CLV segmentation &amp; guardrailed insights</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="healthPill">
+            <span class="status-dot"></span> Connecting…
+          </span>
+          <a href="/docs" target="_blank" class="ghost-link">API Docs</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="errorBanner" class="error-banner"></div>
+
+        <section class="kpi-grid">
+          <div class="kpi-card accent-primary">
+            <div class="kpi-label">Monitored Customers</div>
+            <div class="kpi-value" id="kpiTotalCustomers">—</div>
+            <div class="kpi-sub" id="kpiPortfolioValue">Loading portfolio CLV…</div>
+          </div>
+
+          <div class="kpi-card accent-danger">
+            <div class="kpi-label">Total Value-at-Risk</div>
+            <div class="kpi-value" id="kpiTotalVar">—</div>
+            <div class="kpi-sub" id="kpiHighRiskVar">Loading high-risk VaR…</div>
+          </div>
+
+          <div class="kpi-card accent-warning">
+            <div class="kpi-label">High-Risk Accounts</div>
+            <div class="kpi-value" id="kpiHighRisk">—</div>
+            <div class="kpi-sub" id="kpiAvgChurn">Loading churn rate…</div>
+          </div>
+
+          <div class="kpi-card accent-success">
+            <div class="kpi-label">Platinum &amp; Gold Churn</div>
+            <div class="kpi-value" id="kpiHvChurn">—</div>
+            <div class="kpi-sub">Share of top-tier accounts in High risk</div>
+          </div>
+        </section>
+
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Churn Risk Distribution</div>
+                <div class="card-subtitle">Account volume &amp; Value-at-Risk by band</div>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="riskChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">CLV Tiers vs. Value-at-Risk</div>
+                <div class="card-subtitle">Annualized portfolio value and risk exposure</div>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="tierChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid-sidebar-split">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Insight Copilot</div>
+                <div class="card-subtitle">Deterministic, guardrailed portfolio intelligence</div>
+              </div>
+              <span class="badge badge-info">Offline-Safe</span>
+            </div>
+            <div id="insightsList" class="insights-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Value Tier Summary</div>
+                <div class="card-subtitle">Segment distribution &amp; risk concentration</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tier</th>
+                    <th class="num">Accounts</th>
+                    <th class="num">Avg CLV</th>
+                    <th class="num">VaR</th>
+                  </tr>
+                </thead>
+                <tbody id="tierTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/executive.js"></script>
+</body>
+</html>

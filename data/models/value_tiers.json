@@ -1,0 +1,37 @@
+{
+  "formula": "annualized_spend * (1 + 0.08*(product_count-1)) * (1 + 0.15*min(tenure_months/60, 1))",
+  "quantiles": {
+    "Platinum": 0.9,
+    "Gold": 0.7,
+    "Silver": 0.35,
+    "Bronze": 0.0
+  },
+  "thresholds": {
+    "Platinum": 28925.47,
+    "Gold": 9126.25,
+    "Silver": 3687.28,
+    "Bronze": 0.0
+  },
+  "summary": {
+    "Platinum": {
+      "count": 150,
+      "avg_value_score": 48010.27,
+      "total_value": 7201540.98
+    },
+    "Gold": {
+      "count": 300,
+      "avg_value_score": 14502.83,
+      "total_value": 4350850.24
+    },
+    "Silver": {
+      "count": 525,
+      "avg_value_score": 6002.66,
+      "total_value": 3151397.97
+    },
+    "Bronze": {
+      "count": 525,
+      "avg_value_score": 1752.25,
+      "total_value": 919933.21
+    }
+  }
+}
