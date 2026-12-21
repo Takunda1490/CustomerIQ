@@ -28,6 +28,11 @@ CustomerIQ/
 │   ├── actions.html           # RM Action Queue, CSV export & ROI Simulator
 │   ├── css/                   # Design tokens & banking dashboard styles
 │   └── js/                    # API fetch wrappers & page controllers
+│       ├── api.js             # API fetch wrappers & fmt helpers
+│       ├── dataManager.js     # Data generate/import modal (admin endpoints)
+│       ├── executive.js       # Executive Overview controller
+│       ├── analyst.js         # Analyst dashboard controller
+│       └── actions.js         # RM Actions controller
 ├── ml/
 │   ├── generate_data.py       # Synthetic banking transaction generator
 │   ├── build_features.py      # RFM, behavioral trend & product-holding feature pipeline
@@ -105,3 +110,38 @@ Open in your browser:
 | `GET` | `/api/nba/recommendations` | Prioritized Next-Best-Action outreach queue |
 | `GET` | `/api/insights` | Guardrailed portfolio insights from `insight_service.py` |
 | `POST` | `/api/roi/simulate` | Campaign ROI simulation for a selected cohort |
+| `POST` | `/api/admin/reset-data` | Regenerate synthetic data and retrain all models (replaces existing data) |
+| `POST` | `/api/admin/import-data` | Upload a transactions CSV, replace data, and retrain all models |
+
+---
+
+## Data Management (Import / Generate)
+
+The Executive Overview page exposes a **Data** button in the topbar (next to "API Docs") that opens a modal with two options:
+
+### Generate New Data
+One-click regeneration of synthetic transactions. Calls `POST /api/admin/reset-data`, which:
+- Overwrites `data/raw/transactions.csv` with fresh synthetic data
+- Runs the full ML pipeline (generate → build features → train churn/value/nba → evaluate)
+- Reloads in-memory models/features/scores without a server restart
+
+### Import CSV File
+Drag-and-drop or click-to-browse a transactions CSV. Calls `POST /api/admin/import-data`, which:
+- Accepts a multipart file upload
+- Validates required columns: `customer_id`, `transaction_date`, `amount`
+- Persists the upload to `data/raw/transactions.csv`
+- Runs the full ML pipeline and reloads in-memory state
+
+### Behavior
+- A progress spinner + status message displays while the pipeline runs (model retraining takes some time).
+- On success, a confirmation shows the customer/transaction count and the page **auto-reloads** so charts and KPIs reflect the new data.
+- On error, an error callout is displayed in the modal.
+- The "Last refreshed" timestamp is persisted in `localStorage` and shown in the modal.
+
+### CSV Requirements
+Uploaded CSVs must include at minimum these columns:
+- `customer_id`
+- `transaction_date`
+- `amount`
+
+Additional columns are supported and fed into the feature pipeline as available.

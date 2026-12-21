@@ -1,0 +1,170 @@
+CustomerIQ
+==========
+
+CustomerIQ is a single-machine, offline-safe customer retention and revenue
+intelligence platform built with FastAPI, XGBoost, SHAP, and a plain
+HTML/CSS/JavaScript banking dashboard.
+
+Core capabilities:
+- Explainable Churn Risk (XGBoost + calibrated probabilities + per-customer SHAP)
+- CLV proxy & value tiers (Platinum / Gold / Silver / Bronze) with Value-at-Risk
+- Next-Best-Action (NBA) engine ranking cross-sell/retention actions per account
+- Guardrailed, template-driven insight Copilot (no external LLM required)
+- Campaign ROI Simulator
+
+Project structure
+-----------------
+app/
+  main.py                FastAPI entrypoint, startup artifact loader, static mount
+  config.py              Paths, column mappings, risk/value constants, product catalog
+  api/                   REST endpoints (customers, churn, value, nba, insights, roi)
+  core/                  Startup model & Parquet data loaders
+  schemas/               Pydantic request/response schemas
+  services/              Business logic & aggregations
+frontend/
+  index.html             Executive Portfolio Overview
+  analyst.html           Risk & Model Analyst (metrics, calibration, SHAP drill-down,
+                         What-If Live Scorer)
+  actions.html           RM Action Queue, CSV export & ROI Simulator
+  css/                   Design tokens & banking dashboard styles
+  js/                    API fetch wrappers & page controllers
+    api.js               API fetch wrappers & fmt helpers
+    dataManager.js       Data generate/import modal (admin endpoints)
+    executive.js         Executive Overview controller
+    analyst.js           Analyst dashboard controller
+    actions.js           RM Actions controller
+ml/
+  generate_data.py       Synthetic banking transaction generator
+  build_features.py      RFM, behavioral trend & product-holding feature pipeline
+  train_churn.py         Time-based split, calibrated XGBoost & SHAP TreeExplainer
+  train_value.py         Annualized CLV proxy & quantile tier thresholds
+  train_nba.py           Per-product propensity pipelines & catalog
+  evaluate.py            Out-of-time metrics & precomputed customer_scores.parquet
+data/
+  raw/                   Raw transactions CSV
+  processed/             customer_features.parquet, customer_scores.parquet, model_metrics.json
+  models/                Trained .joblib models & tier/NBA JSON metadata
+
+Setup & Run
+-----------
+1. Virtual environment & dependencies (Windows PowerShell):
+     python -m venv .venv
+     .\.venv\Scripts\Activate.ps1
+     pip install -r requirements.txt
+
+2. Run the offline ML pipeline once from the project root:
+     python -m ml.generate_data
+     python -m ml.build_features
+     python -m ml.train_churn
+     python -m ml.train_value
+     python -m ml.train_nba
+     python -m ml.evaluate
+
+   To use your own transaction CSV instead of synthetic data, place it at
+   data/raw/transactions.csv and update COLUMNS in app/config.py.
+
+3. Start the web application:
+     uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+Open in your browser:
+  - Executive Overview:            http://localhost:8000/
+  - Risk & Model Analyst:          http://localhost:8000/analyst.html
+  - RM Actions & ROI Simulator:    http://localhost:8000/actions.html
+  - Swagger / OpenAPI Docs:        http://localhost:8000/docs
+  - Health Check:                  http://localhost:8000/api/health
+
+Key API Endpoints
+-----------------
+GET  /api/health                      Startup status, customer count, out-of-time ROC-AUC
+GET  /api/customers                   Paginated, filterable customer list
+GET  /api/customers/{id}              Customer drill-down with SHAP reasons, features & NBA
+POST /api/customers/{id}/score        Live what-if re-score (override behavioral fields)
+GET  /api/churn/summary               Aggregate churn stats, VaR breakdown & validation metrics
+GET  /api/churn/scores                Top-K highest churn risk accounts
+GET  /api/value/segments              Portfolio CLV & risk distribution by value tier
+GET  /api/nba/recommendations         Prioritized Next-Best-Action outreach queue
+GET  /api/insights                    Guardrailed portfolio insights
+POST /api/roi/simulate                Campaign ROI simulation for a selected cohort
+POST /api/admin/reset-data            Regenerate synthetic data & retrain all models
+POST /api/admin/import-data           Upload transactions CSV, replace data & retrain
+
+What-If Live Scorer (analyst.html)
+----------------------------------
+Located in the account drill-down card (#drilldownCard), the What-If Live Scorer
+lets a user override the selected customer's behavioral inputs and receive an
+immediate re-scored result via POST /api/customers/{id}/score.
+
+Inputs:
+  - Recency (days)        -> recency_days
+  - 90d Transactions      -> txn_count_90d
+  - 90d Spend ($)         -> spend_90d
+  - Support Tickets       -> support_tickets
+
+Behavior:
+  - Only non-empty inputs are sent; omitted fields keep the customer's stored values.
+  - On submit the dashboard updates the summary metrics (churn probability,
+    Value-at-Risk, Annualized CLV, Next-Best-Action), risk/value badges, the SHAP
+    driver chart, and the behavioral signals grid, and shows a LIVE badge.
+  - "Reset" clears the inputs. A status line reports scoring progress or errors.
+  - Requires a customer to be selected first; otherwise it prompts to select one.
+
+Backend notes (POST /api/customers/{id}/score):
+  - app/schemas/customer.py defines CustomerLiveScoreRequest and
+    CustomerLiveScoreResponse (adds scored_live and applied_overrides).
+  - app/services/churn_service.py:score_customer_live() recomputes the churn
+    probability, top SHAP drivers, value score/tier, VaR and NBA for the customer
+    with the supplied overrides. It keeps derived 90d ratios consistent when
+    activity counts or spend change, and adjusts total_spend when spend_90d changes.
+  - app/api/customers.py exposes the endpoint and returns 404 for unknown customers.
+
+Files changed to add the What-If Live Scorer:
+  - frontend/analyst.html            (form markup + status line in drilldown card)
+  - frontend/js/analyst.js           (scoreWhatIf, renderWhatIfResult, bindWhatIf)
+  - frontend/js/api.js               (scoreCustomerLive API wrapper)
+  - app/api/customers.py             (POST /customers/{id}/score route)
+  - app/schemas/customer.py          (live score request/response schemas)
+  - app/services/churn_service.py    (score_customer_live implementation)
+
+Data Management (Import / Generate)
+------------------------------------
+The Executive Overview page (index.html) exposes a **Data** button in the topbar
+(next to "API Docs") that opens a modal with two options:
+
+### Generate New Data
+One-click regeneration of synthetic transactions via POST /api/admin/reset-data.
+Overwrites data/raw/transactions.csv, runs the full ML pipeline (generate ->
+build features -> train churn/value/nba -> evaluate), and reloads in-memory
+models/features/scores without a server restart.
+
+### Import CSV File
+Drag-and-drop or click-to-browse a transactions CSV via POST /api/admin/import-data.
+Validates required columns (customer_id, transaction_date, amount), persists the
+upload to data/raw/transactions.csv, runs the full ML pipeline, and reloads
+in-memory state.
+
+### Behavior
+- A progress spinner + status message displays while the pipeline runs.
+- On success, confirmation shows customer/transaction count and the page
+  auto-reloads so charts/KPIs reflect the new data.
+- On error, an error callout is displayed in the modal.
+- Last refreshed timestamp is persisted in localStorage and shown in the modal.
+
+### CSV Requirements
+Uploaded CSVs must include at minimum:
+  - customer_id
+  - transaction_date
+  - amount
+
+Additional columns are supported and fed into the feature pipeline as available.
+
+Generated artifacts
+-------------------
+The models/data under data/processed and data/models are produced by the ML
+pipeline above and are required at startup (app lifespan loads them). If they are
+missing, the server will fail to start; re-run the pipeline steps first.
+
+Notes
+-----
+- The dashboard is offline-safe: it does not call any external LLM or network API.
+- The Analyst page uses the Chart.js library vendored in
+  frontend/js/vendor/chart.umd.min.js.

@@ -1,4 +1,5 @@
 import { api, fmt, showError } from "./api.js";
+import { DataManager } from "./dataManager.js";
 
 let riskChartInstance = null;
 let tierChartInstance = null;
@@ -154,6 +155,16 @@ async function init() {
     renderTierChart(valueData.segments);
     renderInsights(insightData.insights || []);
     renderTierTable(valueData.segments);
+
+    // --- Data Management (Generate / Import) ---
+    const dataMgr = new DataManager({
+      onSuccess: () => {
+        // Auto-reload so charts/KPIs reflect the new data
+        window.location.reload();
+      },
+    });
+
+    document.getElementById("dataBtn").addEventListener("click", () => dataMgr.open());
   } catch (err) {
     showError(`Failed to load Executive Dashboard: ${err.message}`);
   }
