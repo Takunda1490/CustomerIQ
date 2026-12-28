@@ -187,14 +187,114 @@ async function loadCustomerDetail(customerId) {
       ["Support Tickets", d.features.support_tickets],
       ["Tenure (months)", d.features.tenure_months],
     ];
-    document.getElementById("detailFeaturesGrid").innerHTML = keyFields
+document.getElementById("detailFeaturesGrid").innerHTML = keyFields
       .map(
         ([label, val]) =>
           `<div class="metric-kv"><span>${label}</span><strong>${val ?? "—"}</strong></div>`,
       )
       .join("");
+
+    updateWhatIfStatus("Enter overrides to re-score this account live.", false);
   } catch (err) {
     showError(`Failed to load customer ${customerId}: ${err.message}`);
+  }
+}
+
+function renderWhatIfResult(d) {
+  document.getElementById("dChurnProb").textContent = fmt.pct(
+    d.churn_probability,
+  );
+  document.getElementById("dVar").textContent = fmt.currencyExact(
+    d.value_at_risk,
+  );
+  document.getElementById("dClv").textContent = fmt.currencyExact(
+    d.value_score,
+  );
+  document.getElementById("dNba").textContent = d.next_best_action;
+  document.getElementById("detailBadges").innerHTML =
+    `${fmt.riskBadge(d.risk_band)} ${fmt.tierBadge(d.value_tier)} <span class="badge badge-info">LIVE</span>`;
+
+  renderCustomerShap(d.top_reasons);
+
+  const keyFields = [
+    ["Recency (days)", d.features.recency_days],
+    ["90d Transactions", d.features.txn_count_90d],
+    ["Freq Ratio (90d)", d.features.freq_ratio_90d],
+    ["90d Spend", fmt.currencyExact(d.features.spend_90d || 0)],
+    ["Support Tickets", d.features.support_tickets],
+    ["Tenure (months)", d.features.tenure_months],
+  ];
+  document.getElementById("detailFeaturesGrid").innerHTML = keyFields
+    .map(
+      ([label, val]) =>
+        `<div class="metric-kv"><span>${label}</span><strong>${val ?? "—"}</strong></div>`,
+    )
+    .join("");
+}
+
+function updateWhatIfStatus(text, tagVisible = false) {
+  const status = document.getElementById("wiStatus");
+  if (status) status.textContent = text;
+  const tag = document.getElementById("liveScoreTag");
+  if (tag) tag.style.display = tagVisible ? "inline-block" : "none";
+}
+
+  async function scoreWhatIf() {
+  if (!state.selectedId) {
+    updateWhatIfStatus("Select a customer from the table first.");
+    return;
+  }
+  const id = state.selectedId;
+  const payload = {};
+    const num = (el) => {
+      const v = document.getElementById(el).value;
+      return v === "" || v === null ? null : Number(v);
+    };
+
+    const recency = num("wiRecency");
+    const txns = num("wiTxn90d");
+    const spend = num("wiSpend90d");
+    const tickets = num("wiTickets");
+
+    if (recency !== null) payload.recency_days = recency;
+    if (txns !== null) payload.txn_count_90d = txns;
+    if (spend !== null) payload.spend_90d = spend;
+    if (tickets !== null) payload.support_tickets = tickets;
+
+    if (Object.keys(payload).length === 0) {
+      updateWhatIfStatus("Enter at least one value to re-score.");
+      return;
+    }
+
+    try {
+      updateWhatIfStatus("Scoring…", false);
+      const d = await api.scoreCustomerLive(id, payload);
+      await renderWhatIfResult(d);
+      updateWhatIfStatus(
+        `Scored ${id} live with ${d.applied_overrides ? Object.keys(d.applied_overrides).length : 0} override(s).`,
+        true,
+      );
+    } catch (err) {
+      updateWhatIfStatus(`Score failed: ${err.message}`, false);
+    }
+  }
+
+async function bindWhatIf() {
+  const form = document.getElementById("whatIfForm");
+  if (!form) return;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    scoreWhatIf();
+  });
+
+  const reset = document.getElementById("wiResetBtn");
+  if (reset) {
+    reset.addEventListener("click", () => {
+      ["wiRecency", "wiTxn90d", "wiSpend90d", "wiTickets"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      updateWhatIfStatus("Reset. Ready to re-score.", false);
+    });
   }
 }
 
@@ -257,6 +357,8 @@ function bindEvents() {
       loadCustomersTable();
     });
   });
+
+  bindWhatIf();
 
   document.getElementById("prevPageBtn").addEventListener("click", () => {
     if (state.page > 1) {

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ShapReason(BaseModel):
@@ -38,3 +38,16 @@ class CustomerDetail(BaseModel):
     nba_product: str
     nba_propensity: float
     features: dict[str, float | int]
+
+
+class CustomerLiveScoreRequest(BaseModel):
+    recency_days: int | None = Field(default=None, ge=0)
+    txn_count_90d: float | None = Field(default=None, ge=0)
+    spend_90d: float | None = Field(default=None, ge=0)
+    support_tickets: int | None = Field(default=None, ge=0)
+    tenure_months: int | None = Field(default=None, ge=1)
+
+
+class CustomerLiveScoreResponse(CustomerDetail):
+    scored_live: bool = True
+    applied_overrides: dict[str, float | int]

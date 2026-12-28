@@ -38,7 +38,9 @@ export const api = {
   churnScores: (params = {}) => getJSON(`/churn/scores?${cleanParams(params)}`),
   valueSegments: () => getJSON("/value/segments"),
   customers: (params = {}) => getJSON(`/customers?${cleanParams(params)}`),
-  customerDetail: (id) => getJSON(`/customers/${encodeURIComponent(id)}`),
+    customerDetail: (id) => getJSON(`/customers/${encodeURIComponent(id)}`),
+  scoreCustomerLive: (id, payload = {}) =>
+    postJSON(`/customers/${encodeURIComponent(id)}/score`, payload),
   nbaRecommendations: (params = {}) =>
     getJSON(`/nba/recommendations?${cleanParams(params)}`),
   insights: () => getJSON("/insights"),

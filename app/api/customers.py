@@ -1,8 +1,17 @@
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 
 from app.config import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
-from app.schemas.customer import CustomerDetail, CustomerListResponse
-from app.services.churn_service import get_customer_detail, list_customers
+from app.schemas.customer import (
+    CustomerDetail,
+    CustomerListResponse,
+    CustomerLiveScoreRequest,
+    CustomerLiveScoreResponse,
+)
+from app.services.churn_service import (
+    get_customer_detail,
+    list_customers,
+    score_customer_live,
+)
 
 router = APIRouter(tags=["Customers"])
 
@@ -40,3 +49,22 @@ def api_get_customer(customer_id: str, request: Request):
             status_code=404, detail=f"Customer '{customer_id}' not found"
         )
     return detail
+
+
+@router.post("/customers/{customer_id}/score", response_model=CustomerLiveScoreResponse)
+def api_score_customer_live(
+    customer_id: str,
+    request: Request,
+    payload: CustomerLiveScoreRequest = Body(default_factory=CustomerLiveScoreRequest),
+):
+    result = score_customer_live(
+        customer_id=customer_id,
+        payload=payload,
+        features_df=request.app.state.features,
+        models=request.app.state.models,
+    )
+    if result is None:
+        raise HTTPException(
+            status_code=404, detail=f"Customer '{customer_id}' not found"
+        )
+    return result

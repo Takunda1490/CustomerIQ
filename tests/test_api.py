@@ -8,6 +8,12 @@ from app.main import app, lifespan
 async def call_asgi(
     method: str, path: str, payload: dict | None = None
 ) -> tuple[int, dict]:
+    return await _call_asgi(method, path, payload)
+
+
+async def _call_asgi(
+    method: str, path: str, payload: dict | None = None
+) -> tuple[int, dict, dict]:
     raw_body = json.dumps(payload).encode("utf-8") if payload is not None else b""
     headers = [(b"content-type", b"application/json")] if payload is not None else []
     path_only, _, qs = path.partition("?")
@@ -28,6 +34,7 @@ async def call_asgi(
 
     sent_body = False
     status_code = 500
+    resp_headers: dict[str, str] = {}
     chunks: list[bytes] = []
 
     async def receive():
@@ -41,12 +48,55 @@ async def call_asgi(
         nonlocal status_code
         if message["type"] == "http.response.start":
             status_code = message["status"]
+            resp_headers.update(
+                {k.decode().lower(): v.decode() for k, v in message.get("headers", [])}
+            )
         elif message["type"] == "http.response.body":
             chunks.append(message.get("body", b""))
 
     await app(scope, receive, send)
     data = json.loads(b"".join(chunks).decode("utf-8"))
-    return status_code, data
+    return status_code, data, resp_headers
+
+
+async def _call_asgi_raw(
+    method: str, path: str
+) -> tuple[int, dict, bytes]:
+    path_only, _, qs = path.partition("?")
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method.upper(),
+        "scheme": "http",
+        "path": path_only,
+        "raw_path": path_only.encode("utf-8"),
+        "query_string": qs.encode("utf-8"),
+        "headers": [],
+        "client": ("127.0.0.1", 50000),
+        "server": ("127.0.0.1", 8000),
+    }
+
+    status_code = 500
+    resp_headers: dict[str, str] = {}
+    chunks: list[bytes] = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        nonlocal status_code
+        if message["type"] == "http.response.start":
+            status_code = message["status"]
+            resp_headers.update(
+                {k.decode().lower(): v.decode() for k, v in message.get("headers", [])}
+            )
+        elif message["type"] == "http.response.body":
+            chunks.append(message.get("body", b""))
+
+    await app(scope, receive, send)
+    return status_code, resp_headers, b"".join(chunks)
 
 
 class TestCustomerIQApi(unittest.TestCase):
@@ -62,7 +112,32 @@ class TestCustomerIQApi(unittest.TestCase):
         cls.loop.close()
 
     def request(self, method: str, path: str, payload: dict | None = None):
-        return self.loop.run_until_complete(call_asgi(method, path, payload))
+        status, data, _ = self.loop.run_until_complete(call_asgi(method, path, payload))
+        return status, data
+
+    def request_with_headers(self, method: str, path: str):
+        return self.loop.run_until_complete(call_asgi(method, path))
+
+    def request_raw(self, method: str, path: str):
+        return self.loop.run_until_complete(_call_asgi_raw(method, path))
+
+    def test_static_js_mime_type(self):
+        # Regression: some environments have a polluted mimetypes DB that omits
+        # ".js", causing Starlette StaticFiles to serve modules as text/plain and
+        # browsers to reject them. This must always be a JavaScript MIME type.
+        status, headers, body = self.request_raw("GET", "/js/analyst.js")
+        self.assertEqual(status, 200)
+        self.assertTrue(body.startswith(b"import ") or b"api" in body)
+        self.assertEqual(
+            headers.get("content-type", "").split(";")[0], "text/javascript"
+        )
+
+    def test_static_css_mime_type(self):
+        status, headers, _body = self.request_raw("GET", "/css/styles.css")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            headers.get("content-type", "").split(";")[0], "text/css"
+        )
 
     def test_health(self):
         status, data = self.request("GET", "/api/health")

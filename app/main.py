@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
 
+import mimetypes
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
-from app.api import churn, customers, insights, nba, roi, value
+from app.api import admin, churn, customers, insights, nba, roi, value
 from app.config import FRONTEND_DIR
 from app.core.data_loader import load_features, load_metrics, load_scores
 from app.core.model_loader import load_artifacts
@@ -35,6 +36,7 @@ def health_check(request: Request):
     }
 
 
+app.include_router(admin.router, prefix="/api")
 app.include_router(customers.router, prefix="/api")
 app.include_router(churn.router, prefix="/api")
 app.include_router(value.router, prefix="/api")
@@ -43,4 +45,14 @@ app.include_router(insights.router, prefix="/api")
 app.include_router(roi.router, prefix="/api")
 
 FRONTEND_DIR.mkdir(parents=True, exist_ok=True)
+
+# Ensure JavaScript assets are served with a correct MIME type. Some Windows
+# environments have a polluted mimetypes database that omits ".js", which
+# causes browsers to reject module scripts with "text/plain". Register the
+# standard types explicitly so /js/*.js loads as a module/script.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("application/json", ".json")
+
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
